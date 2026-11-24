@@ -471,9 +471,9 @@ func Test_Handler_UpdateDocumentMarkdown(t *testing.T) {
 
 						ops := f.editor.ApplyCalls()[0].Ops
 						require.Len(t, ops, 3)
-						assert.Equal(t, "delete", ops[0].Kind)
+						assert.Equal(t, "append", ops[0].Kind)
 						assert.Equal(t, "delete", ops[1].Kind)
-						assert.Equal(t, "append", ops[2].Kind)
+						assert.Equal(t, "delete", ops[2].Kind)
 					},
 					wasMoveCalled(0),
 					wasTreeNotified(1),

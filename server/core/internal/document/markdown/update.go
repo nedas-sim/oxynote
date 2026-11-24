@@ -145,8 +145,10 @@ func PlanUpdate(doc document.Document, current []tag.Tag, inp UpdateInput, block
 	return u, nil
 }
 
-// replaceOps returns the operations that delete every stored block and
-// then append the new ones, in one batch.
+// replaceOps returns the operations that append the new blocks and then
+// delete every stored one, in one batch. The realtime service checks the
+// document after each operation, and a document may never be empty, so
+// the deletes come last.
 func replaceOps(stored, blocks []document.Block) ([]edit.Operation, error) {
 	if len(blocks) == 0 {
 		empty, err := markup.Build(_emptyDocument, document.RootBlock{})
@@ -160,6 +162,10 @@ func replaceOps(stored, blocks []document.Block) ([]edit.Operation, error) {
 
 	ops := make([]edit.Operation, 0, len(stored)+len(blocks))
 
+	for _, b := range blocks {
+		ops = append(ops, edit.Append(b))
+	}
+
 	for _, b := range stored {
 		uid, ok := b.UID()
 		if !ok {
@@ -167,10 +173,6 @@ func replaceOps(stored, blocks []document.Block) ([]edit.Operation, error) {
 		}
 
 		ops = append(ops, edit.Delete(uid))
-	}
-
-	for _, b := range blocks {
-		ops = append(ops, edit.Append(b))
 	}
 
 	return ops, nil

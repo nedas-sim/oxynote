@@ -126,14 +126,14 @@ func Test_PlanUpdate(t *testing.T) {
 				t.Helper()
 
 				require.Len(t, u.Ops, 4)
-				assert.Equal(t, "delete", u.Ops[0].Kind)
-				assert.Equal(t, "delete", u.Ops[1].Kind)
-				assert.Equal(t, "append", u.Ops[2].Kind)
-				assert.Equal(t, document.BlockNodeParagraph, u.Ops[2].Block.Type)
-				assert.Equal(t, document.BlockNodeBulletList, u.Ops[3].Block.Type)
+				assert.Equal(t, "append", u.Ops[0].Kind)
+				assert.Equal(t, document.BlockNodeParagraph, u.Ops[0].Block.Type)
+				assert.Equal(t, document.BlockNodeBulletList, u.Ops[1].Block.Type)
+				assert.Equal(t, "delete", u.Ops[2].Kind)
+				assert.Equal(t, "delete", u.Ops[3].Kind)
 
 				uid, _ := stored[0].UID()
-				assert.Equal(t, uid, u.Ops[0].BlockUID)
+				assert.Equal(t, uid, u.Ops[2].BlockUID)
 			},
 		},
 		"Empty content keeps one paragraph": {
@@ -149,8 +149,8 @@ func Test_PlanUpdate(t *testing.T) {
 				t.Helper()
 
 				require.Len(t, u.Ops, 3)
-				assert.Equal(t, "append", u.Ops[2].Kind)
-				assert.Equal(t, document.BlockNodeParagraph, u.Ops[2].Block.Type)
+				assert.Equal(t, "append", u.Ops[0].Kind)
+				assert.Equal(t, document.BlockNodeParagraph, u.Ops[0].Block.Type)
 			},
 		},
 		"Stored block without a uid": {
@@ -232,5 +232,5 @@ func Test_replaceOps(t *testing.T) {
 	first, _ := stored[0].UID()
 	second, _ := stored[1].UID()
 
-	assert.Equal(t, []edit.Operation{edit.Delete(first), edit.Delete(second), edit.Append(blocks[0])}, ops)
+	assert.Equal(t, []edit.Operation{edit.Append(blocks[0]), edit.Delete(first), edit.Delete(second)}, ops)
 }
