@@ -637,6 +637,46 @@
 				}
 			}
 		},
+		"api-keys": {
+			"title": "API keys",
+			"create-label": "New key",
+			"create-description": "Scripts send a key in the X-API-Key header. It acts as the member you pick, with that member's role",
+			"member-placeholder": "Member",
+			"name-placeholder": "Key name",
+			"access-label": "Access",
+			"access": {
+				"read": "Read",
+				"write": "Read and write"
+			},
+			"expiry-label": "Expires on (optional)",
+			"create": "Create",
+			"secret-label": "Copy this key now. You won't be able to see it again",
+			"copy-button-screen-reader-hint": "Copy the key",
+			"copied": "Copied to clipboard",
+			"dismiss": "Done",
+			"keys-label": "Keys ({count})",
+			"no-keys": "No keys yet",
+			"unknown-member": "Former member",
+			"scopes": {
+				"documents-read": "Read",
+				"documents-write": "Write"
+			},
+			"key-label": "{name} · {member}",
+			"scopes-with-expiry": "{scopes} · expires {date}",
+			"last-used-label": "Last used",
+			"never-used": "Never",
+			"revoke": "Revoke",
+			"errors": {
+				"create": {
+					"title": "Key couldn't be created",
+					"description": "An error occurred while creating the key. Please try again"
+				},
+				"revoke": {
+					"title": "Key couldn't be revoked",
+					"description": "An error occurred while revoking the key. Please try again"
+				}
+			}
+		},
 		"data-sources": {
 			"title": "External Data Sources",
 			"not-connected": "Not connected",

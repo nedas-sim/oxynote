@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import ApiKeySection from "./ApiKeySection.vue"
 import AppsSection from "./AppsSection.vue"
 import McpSection from "./McpSection.vue"
 import ProfileSection from "./ProfileSection.vue"
@@ -19,6 +20,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n({ useScope: "global" })
 const { isAnyAppEnabled, isMcpEnabled } = useCapabilitiesAPI()
+const { canRoleManage } = useAuthSession()
 const openAction = ref<
 	| null
 	| "email-change"
@@ -58,6 +60,14 @@ const sections = computed(() => [
 				{
 					title: t("settings.mcp.title"),
 					component: McpSection,
+				},
+			]
+		: []),
+	...(canRoleManage.value
+		? [
+				{
+					title: t("settings.api-keys.title"),
+					component: ApiKeySection,
 				},
 			]
 		: []),

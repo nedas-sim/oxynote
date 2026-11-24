@@ -3,6 +3,7 @@
 export * from "./api/useAuthAPI"
 export * from "./api/useCapabilitiesAPI"
 export * from "./api/useMCPAPI"
+export * from "./api/useApiKeyAPI"
 export * from "./api/useDocumentAPI"
 export * from "./api/useTagAPI"
 export * from "./api/useVariableAPI"

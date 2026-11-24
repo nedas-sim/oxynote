@@ -76,6 +76,8 @@ describe("<BaseModal>", { concurrent: false }, () => {
 			configured: true,
 		})
 		seedQueryData(["data-sources", "list"], [])
+		seedQueryData(["api-keys"], [])
+		mockEndpoint("GET", "/api/api-keys", () => [])
 		mockEndpoint("GET", "/api/github", () => ({
 			connected: false,
 			configured: true,
@@ -109,8 +111,35 @@ describe("<BaseModal>", { concurrent: false }, () => {
 			t("settings.workspace.title"),
 			t("settings.apps.title"),
 			t("settings.mcp.title"),
+			t("settings.api-keys.title"),
 			t("settings.data-sources.title"),
 		])
+	})
+
+	it("drops the API keys section for a member who is not an admin", async ({
+		expect,
+	}) => {
+		mockAuthOrganization({
+			id: "org-1",
+			name: "Acme",
+			slug: "acme-corp",
+			logo: "",
+			members: [
+				{
+					id: "member-u1",
+					organizationId: "org-1",
+					userId: "u1",
+					role: "editor",
+					createdAt: "2026-01-01T00:00:00Z",
+					user: { name: "ada", email: "ada@oxynote.test", image: "" },
+				},
+			],
+			invitations: [],
+		})
+
+		await mountModal()
+
+		expect(dialogText()).not.toContain(t("settings.api-keys.title"))
 	})
 
 	it.for([{ app: "github" }, { app: "slack" }] as {
