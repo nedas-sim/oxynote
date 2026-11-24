@@ -1,10 +1,11 @@
 // Package markdown converts between Markdown and the editor's blocks.
 //
-// Only the Markdown the editor's blocks can hold is accepted: headings up
-// to level 3, paragraphs, quotes, lists and task lists, rules, fenced
-// code and Mermaid, and the inline marks bold, italic, strike, code and
-// link. Anything else is refused with its line, never changed into
-// something close to it.
+// Only the Markdown the editor's blocks can hold is accepted: headings,
+// paragraphs, quotes, lists and task lists, rules, fenced code and
+// Mermaid, and the inline marks bold, italic, strike, code and link.
+// Anything else is refused with its line, never changed into something
+// close to it. The one exception is a heading deeper than the editor
+// offers, which becomes a bold paragraph.
 package markdown
 
 import (
@@ -137,10 +138,6 @@ func (c *converter) block(n ast.Node) error {
 	case *ast.Paragraph, *ast.TextBlock:
 		return c.element("p", "", n)
 	case *ast.Heading:
-		if n.Level > _maxHeadingLevel {
-			return c.refuse(n, fmt.Sprintf("heading level %d is not supported, use # to ###", n.Level))
-		}
-
 		// a heading holds plain text, so its marks are dropped. What the
 		// blocks cannot hold at all, such as an image, is still refused.
 		check := converter{src: c.src, skipped: c.skipped}
@@ -148,7 +145,24 @@ func (c *converter) block(n ast.Node) error {
 			return err
 		}
 
-		fmt.Fprintf(&c.out, "<h%d>%s</h%d>", n.Level, _textEscaper.Replace(c.plain(n)), n.Level)
+		title := _textEscaper.Replace(c.plain(n))
+
+		// the editor offers no heading below level 3. A deeper one
+		// becomes a bold paragraph, so it still reads as a heading but
+		// does not end the section of the heading above it.
+		if n.Level > _maxHeadingLevel {
+			if title == "" {
+				c.out.WriteString("<p></p>")
+
+				return nil
+			}
+
+			c.out.WriteString("<p><b>" + title + "</b></p>")
+
+			return nil
+		}
+
+		fmt.Fprintf(&c.out, "<h%d>%s</h%d>", n.Level, title, n.Level)
 
 		return nil
 	case *ast.LinkReferenceDefinition:

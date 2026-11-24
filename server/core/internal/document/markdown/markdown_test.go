@@ -28,8 +28,8 @@ func Test_Parse(t *testing.T) {
 		Err   error
 	}{
 		"Unsupported Markdown": {
-			Src: "# Title\n\n#### Deep\n",
-			Err: unsupported(3, "heading level 4 is not supported, use # to ###"),
+			Src: "# Title\n\n| a |\n| - |\n",
+			Err: unsupported(3, "tables are not supported"),
 		},
 		"Markup the builder refuses": {
 			Src: strings.Repeat("a\n\n", 501),
@@ -173,9 +173,13 @@ func Test_toMarkup(t *testing.T) {
 			Src:    "```mermaid\ngraph TD; A-->B;\n```\n",
 			Result: "<mermaid>graph TD; A-->B;</mermaid>",
 		},
-		"Heading too deep": {
-			Src: "---\na: b\n---\n# One\n\n#### Four\n",
-			Err: unsupported(6, "heading level 4 is not supported, use # to ###"),
+		"Deeper headings become bold paragraphs": {
+			Src:    "# One\n\n#### Four **x**\n\n###### Six\n\n####\n",
+			Result: "<h1>One</h1><p><b>Four x</b></p><p><b>Six</b></p><p></p>",
+		},
+		"Deep heading holding what the blocks cannot hold": {
+			Src: "---\na: b\n---\n# One\n\n#### ![x](y)\n",
+			Err: unsupported(6, "images are not supported"),
 		},
 		"Table": {
 			Src: "text\n\n| a | b |\n| - | - |\n| 1 | 2 |\n",

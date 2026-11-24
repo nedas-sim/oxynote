@@ -17,6 +17,8 @@ and <https://example.test/auto>.
 
 ### architect → team-lead · 2026-11-24 10:00
 
+#### View
+
 Three things:
 
 1. The key is the file path.

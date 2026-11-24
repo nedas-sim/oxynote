@@ -8,6 +8,8 @@ Whether the **mirror** should keep *one* page per file, and what happens to `a_b
 
 ### architect → team-lead · 2026-11-24 10:00
 
+**View**
+
 Three things:
 
 1. The key is the file path.
