@@ -167,6 +167,8 @@ func Test_Server_router(t *testing.T) {
 		"GET /documents/search":                                                  orgCore.RoleViewer,
 		"GET /documents/search/legacy":                                           orgCore.RoleViewer,
 		"GET /documents/tree/":                                                   orgCore.RoleViewer,
+		"GET /documents/{documentId}/markdown":                                   orgCore.RoleViewer,
+		"PUT /documents/{documentId}/markdown":                                   orgCore.RoleEditor,
 		"GET /documents/{documentId}/access":                                     orgCore.RoleViewer,
 		"GET /documents/{documentId}/branches/":                                  orgCore.RoleViewer,
 		"GET /documents/{documentId}/branches/{branchId}/reviewers/":             orgCore.RoleViewer,
@@ -269,8 +271,10 @@ func Test_Server_router(t *testing.T) {
 	// the only routes an API key reaches. A role-checked route outside
 	// this list has to refuse a key even when the key holds every scope.
 	keyRoutes := map[string]bool{
-		"GET /documents/tree/": true,
-		"POST /documents/":     true,
+		"GET /documents/tree/":                 true,
+		"GET /documents/{documentId}/markdown": true,
+		"POST /documents/":                     true,
+		"PUT /documents/{documentId}/markdown": true,
 	}
 
 	for route, role := range least {

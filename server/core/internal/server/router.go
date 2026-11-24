@@ -345,6 +345,14 @@ func (s *Server) router() chi.Router { //nolint:maintidx // one flat URL tree re
 		sr.Get("/search/legacy", s.handlers.document.SearchDocumentsLegacy)
 		sr.Get("/recent", s.handlers.document.FetchRecentlyViewedDocuments)
 		sr.With(allowKeyWrite, requireEditor).Post("/", s.handlers.document.CreateDocument)
+
+		// these sit outside the document subtree below, because its
+		// access check reads the session before a route could let a key
+		// in. They run the same check themselves, after the key.
+		sr.With(allowKeyRead, s.handlers.document.RequireDocumentAccess).
+			Get("/{documentId}/markdown", s.handlers.markdown.FetchDocumentMarkdown)
+		sr.With(allowKeyWrite, s.handlers.document.RequireDocumentAccess, requireEditor).
+			Put("/{documentId}/markdown", s.handlers.markdown.UpdateDocumentMarkdown)
 		sr.Route("/{documentId}", func(ssr chi.Router) {
 			ssr.Use(s.handlers.document.RequireDocumentAccess)
 			ssr.Get("/access", s.handlers.document.VerifyDocumentAccess)

@@ -126,6 +126,9 @@ var _ DB = &DBMock{}
 //			FetchBranchTagIDsFunc: func(ctx context.Context, organizationID string, documentID xid.ID, branchID xid.ID) ([]xid.ID, error) {
 //				panic("mock out the FetchBranchTagIDs method")
 //			},
+//			FetchBranchTagsFunc: func(ctx context.Context, organizationID string, documentID xid.ID, branchID xid.ID) ([]tag.Tag, error) {
+//				panic("mock out the FetchBranchTags method")
+//			},
 //			FetchDataSourceFunc: func(ctx context.Context, id xid.ID, organizationID string) (*datasourceCore.DataSource, error) {
 //				panic("mock out the FetchDataSource method")
 //			},
@@ -441,6 +444,9 @@ type DBMock struct {
 
 	// FetchBranchTagIDsFunc mocks the FetchBranchTagIDs method.
 	FetchBranchTagIDsFunc func(ctx context.Context, organizationID string, documentID xid.ID, branchID xid.ID) ([]xid.ID, error)
+
+	// FetchBranchTagsFunc mocks the FetchBranchTags method.
+	FetchBranchTagsFunc func(ctx context.Context, organizationID string, documentID xid.ID, branchID xid.ID) ([]tag.Tag, error)
 
 	// FetchDataSourceFunc mocks the FetchDataSource method.
 	FetchDataSourceFunc func(ctx context.Context, id xid.ID, organizationID string) (*datasourceCore.DataSource, error)
@@ -920,6 +926,17 @@ type DBMock struct {
 		}
 		// FetchBranchTagIDs holds details about calls to the FetchBranchTagIDs method.
 		FetchBranchTagIDs []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// OrganizationID is the organizationID argument value.
+			OrganizationID string
+			// DocumentID is the documentID argument value.
+			DocumentID xid.ID
+			// BranchID is the branchID argument value.
+			BranchID xid.ID
+		}
+		// FetchBranchTags holds details about calls to the FetchBranchTags method.
+		FetchBranchTags []struct {
 			// Ctx is the ctx argument value.
 			Ctx context.Context
 			// OrganizationID is the organizationID argument value.
@@ -1589,6 +1606,7 @@ type DBMock struct {
 	lockFetchBranchReviewer                       sync.RWMutex
 	lockFetchBranchReviewers                      sync.RWMutex
 	lockFetchBranchTagIDs                         sync.RWMutex
+	lockFetchBranchTags                           sync.RWMutex
 	lockFetchDataSource                           sync.RWMutex
 	lockFetchDataSources                          sync.RWMutex
 	lockFetchDocument                             sync.RWMutex
@@ -2953,6 +2971,54 @@ func (mock *DBMock) FetchBranchTagIDsCalls() []struct {
 	mock.lockFetchBranchTagIDs.RLock()
 	calls = mock.calls.FetchBranchTagIDs
 	mock.lockFetchBranchTagIDs.RUnlock()
+	return calls
+}
+
+// FetchBranchTags calls FetchBranchTagsFunc.
+func (mock *DBMock) FetchBranchTags(ctx context.Context, organizationID string, documentID xid.ID, branchID xid.ID) ([]tag.Tag, error) {
+	callInfo := struct {
+		Ctx            context.Context
+		OrganizationID string
+		DocumentID     xid.ID
+		BranchID       xid.ID
+	}{
+		Ctx:            ctx,
+		OrganizationID: organizationID,
+		DocumentID:     documentID,
+		BranchID:       branchID,
+	}
+	mock.lockFetchBranchTags.Lock()
+	mock.calls.FetchBranchTags = append(mock.calls.FetchBranchTags, callInfo)
+	mock.lockFetchBranchTags.Unlock()
+	if mock.FetchBranchTagsFunc == nil {
+		var (
+			tagsOut []tag.Tag
+			errOut  error
+		)
+		return tagsOut, errOut
+	}
+	return mock.FetchBranchTagsFunc(ctx, organizationID, documentID, branchID)
+}
+
+// FetchBranchTagsCalls gets all the calls that were made to FetchBranchTags.
+// Check the length with:
+//
+//	len(mockedDB.FetchBranchTagsCalls())
+func (mock *DBMock) FetchBranchTagsCalls() []struct {
+	Ctx            context.Context
+	OrganizationID string
+	DocumentID     xid.ID
+	BranchID       xid.ID
+} {
+	var calls []struct {
+		Ctx            context.Context
+		OrganizationID string
+		DocumentID     xid.ID
+		BranchID       xid.ID
+	}
+	mock.lockFetchBranchTags.RLock()
+	calls = mock.calls.FetchBranchTags
+	mock.lockFetchBranchTags.RUnlock()
 	return calls
 }
 

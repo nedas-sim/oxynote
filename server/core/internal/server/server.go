@@ -31,6 +31,7 @@ import (
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/document/comment"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/document/files"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/document/hook"
+	"github.com/oxynote/oxynote/server/core/internal/server/internal/document/markdown"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/email"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/github"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/mcp"
@@ -139,6 +140,7 @@ type Server struct {
 		ai           *assistant.Handler
 		mcp          *mcp.Handler
 		apiKey       *apikey.Handler
+		markdown     *markdown.Handler
 	}
 
 	opts Options
@@ -165,6 +167,7 @@ func NewServer(
 	notifier Notifier,
 	emailSender email.Sender,
 	client *http.Client,
+	editor markdown.Editor,
 ) (*Server, error) {
 	if err := opts.validate(); err != nil {
 		return nil, err
@@ -198,6 +201,7 @@ func NewServer(
 	srv.handlers.document = document.NewHandler(log, db, hookMan, searcher, searchQueue, notifier, storageClient)
 	srv.handlers.tag = tag.NewHandler(log, db)
 	srv.handlers.apiKey = apikey.NewHandler(log, db)
+	srv.handlers.markdown = markdown.NewHandler(log, db, editor, srv.handlers.document, srv.handlers.tag)
 	srv.handlers.variable = variable.NewHandler(log, variableMan)
 	srv.handlers.comment = comment.NewHandler(log, db, notifier)
 	srv.handlers.files = files.NewHandler(log, db, storageClient, opts.PublicURL)
@@ -378,6 +382,7 @@ func (s *Server) bindVersionPing(tpc wsserver.Topic) {
 type DB interface {
 	auth.KeyDB
 	apikey.DB
+	markdown.DB
 	assistant.DB
 	document.DB
 	comment.DB

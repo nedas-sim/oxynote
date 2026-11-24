@@ -221,6 +221,7 @@ func Test_NewServer(t *testing.T) {
 				notifier,
 				nil,
 				http.DefaultClient,
+				nil,
 			)
 			testutil.AssertEqualError(t, c.Err, err)
 			assert.Len(t, hookMan.BindHookChangeCalls(), c.BindHookChangeCalls)

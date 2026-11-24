@@ -399,6 +399,7 @@ func main() { //nolint:maintidx,cyclop // main performs linear wiring of all com
 		notifMan,
 		emailSender,
 		http.DefaultClient,
+		editClient,
 	)
 	if err != nil {
 		fail(log, closers, "cannot create a server", err)
