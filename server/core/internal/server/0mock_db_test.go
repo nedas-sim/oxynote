@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/guregu/null/v5"
+	apikeyCore "github.com/oxynote/oxynote/server/core/internal/apikey"
 	slackCore "github.com/oxynote/oxynote/server/core/internal/apps/slack"
 	datasourceCore "github.com/oxynote/oxynote/server/core/internal/datasource"
 	"github.com/oxynote/oxynote/server/core/internal/document"
@@ -62,6 +63,9 @@ var _ DB = &DBMock{}
 //			CreateVariableGroupFunc: func(ctx context.Context, g variable.Group) error {
 //				panic("mock out the CreateVariableGroup method")
 //			},
+//			DeleteAPIKeyFunc: func(ctx context.Context, id xid.ID, organizationID string) error {
+//				panic("mock out the DeleteAPIKey method")
+//			},
 //			DeleteBranchReviewerFunc: func(ctx context.Context, branchID xid.ID, userID string, organizationID string) error {
 //				panic("mock out the DeleteBranchReviewer method")
 //			},
@@ -106,6 +110,12 @@ var _ DB = &DBMock{}
 //			},
 //			DetachDocumentHooksByBranchIDFunc: func(ctx context.Context, branchID xid.ID, organizationID string) error {
 //				panic("mock out the DetachDocumentHooksByBranchID method")
+//			},
+//			FetchAPIKeyBySecretHashUnsafeFunc: func(ctx context.Context, secretHash []byte) (*apikeyCore.APIKey, error) {
+//				panic("mock out the FetchAPIKeyBySecretHashUnsafe method")
+//			},
+//			FetchAPIKeysFunc: func(ctx context.Context, organizationID string) ([]apikeyCore.APIKey, error) {
+//				panic("mock out the FetchAPIKeys method")
 //			},
 //			FetchBranchReviewerFunc: func(ctx context.Context, branchID xid.ID, userID string, organizationID string) (*document.BranchReviewer, error) {
 //				panic("mock out the FetchBranchReviewer method")
@@ -212,6 +222,9 @@ var _ DB = &DBMock{}
 //			FetchTagTreeFunc: func(ctx context.Context, organizationID string, userID string) (tag.Summaries, error) {
 //				panic("mock out the FetchTagTree method")
 //			},
+//			InsertAPIKeyFunc: func(ctx context.Context, k apikeyCore.APIKey) error {
+//				panic("mock out the InsertAPIKey method")
+//			},
 //			InsertBranchReviewerFunc: func(ctx context.Context, reviewer document.BranchReviewer) error {
 //				panic("mock out the InsertBranchReviewer method")
 //			},
@@ -250,6 +263,9 @@ var _ DB = &DBMock{}
 //			},
 //			InsertTagFunc: func(ctx context.Context, t tag.Tag) error {
 //				panic("mock out the InsertTag method")
+//			},
+//			MarkAPIKeyUsedFunc: func(ctx context.Context, id xid.ID, at time.Time) error {
+//				panic("mock out the MarkAPIKeyUsed method")
 //			},
 //			MarkReadByNotificationsIDsFunc: func(ctx context.Context, organizationID string, userID string, ids []xid.ID) error {
 //				panic("mock out the MarkReadByNotificationsIDs method")
@@ -363,6 +379,9 @@ type DBMock struct {
 	// CreateVariableGroupFunc mocks the CreateVariableGroup method.
 	CreateVariableGroupFunc func(ctx context.Context, g variable.Group) error
 
+	// DeleteAPIKeyFunc mocks the DeleteAPIKey method.
+	DeleteAPIKeyFunc func(ctx context.Context, id xid.ID, organizationID string) error
+
 	// DeleteBranchReviewerFunc mocks the DeleteBranchReviewer method.
 	DeleteBranchReviewerFunc func(ctx context.Context, branchID xid.ID, userID string, organizationID string) error
 
@@ -407,6 +426,12 @@ type DBMock struct {
 
 	// DetachDocumentHooksByBranchIDFunc mocks the DetachDocumentHooksByBranchID method.
 	DetachDocumentHooksByBranchIDFunc func(ctx context.Context, branchID xid.ID, organizationID string) error
+
+	// FetchAPIKeyBySecretHashUnsafeFunc mocks the FetchAPIKeyBySecretHashUnsafe method.
+	FetchAPIKeyBySecretHashUnsafeFunc func(ctx context.Context, secretHash []byte) (*apikeyCore.APIKey, error)
+
+	// FetchAPIKeysFunc mocks the FetchAPIKeys method.
+	FetchAPIKeysFunc func(ctx context.Context, organizationID string) ([]apikeyCore.APIKey, error)
 
 	// FetchBranchReviewerFunc mocks the FetchBranchReviewer method.
 	FetchBranchReviewerFunc func(ctx context.Context, branchID xid.ID, userID string, organizationID string) (*document.BranchReviewer, error)
@@ -513,6 +538,9 @@ type DBMock struct {
 	// FetchTagTreeFunc mocks the FetchTagTree method.
 	FetchTagTreeFunc func(ctx context.Context, organizationID string, userID string) (tag.Summaries, error)
 
+	// InsertAPIKeyFunc mocks the InsertAPIKey method.
+	InsertAPIKeyFunc func(ctx context.Context, k apikeyCore.APIKey) error
+
 	// InsertBranchReviewerFunc mocks the InsertBranchReviewer method.
 	InsertBranchReviewerFunc func(ctx context.Context, reviewer document.BranchReviewer) error
 
@@ -551,6 +579,9 @@ type DBMock struct {
 
 	// InsertTagFunc mocks the InsertTag method.
 	InsertTagFunc func(ctx context.Context, t tag.Tag) error
+
+	// MarkAPIKeyUsedFunc mocks the MarkAPIKeyUsed method.
+	MarkAPIKeyUsedFunc func(ctx context.Context, id xid.ID, at time.Time) error
 
 	// MarkReadByNotificationsIDsFunc mocks the MarkReadByNotificationsIDs method.
 	MarkReadByNotificationsIDsFunc func(ctx context.Context, organizationID string, userID string, ids []xid.ID) error
@@ -713,6 +744,15 @@ type DBMock struct {
 			// G is the g argument value.
 			G variable.Group
 		}
+		// DeleteAPIKey holds details about calls to the DeleteAPIKey method.
+		DeleteAPIKey []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// ID is the id argument value.
+			ID xid.ID
+			// OrganizationID is the organizationID argument value.
+			OrganizationID string
+		}
 		// DeleteBranchReviewer holds details about calls to the DeleteBranchReviewer method.
 		DeleteBranchReviewer []struct {
 			// Ctx is the ctx argument value.
@@ -841,6 +881,20 @@ type DBMock struct {
 			Ctx context.Context
 			// BranchID is the branchID argument value.
 			BranchID xid.ID
+			// OrganizationID is the organizationID argument value.
+			OrganizationID string
+		}
+		// FetchAPIKeyBySecretHashUnsafe holds details about calls to the FetchAPIKeyBySecretHashUnsafe method.
+		FetchAPIKeyBySecretHashUnsafe []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// SecretHash is the secretHash argument value.
+			SecretHash []byte
+		}
+		// FetchAPIKeys holds details about calls to the FetchAPIKeys method.
+		FetchAPIKeys []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
 			// OrganizationID is the organizationID argument value.
 			OrganizationID string
 		}
@@ -1157,6 +1211,13 @@ type DBMock struct {
 			// UserID is the userID argument value.
 			UserID string
 		}
+		// InsertAPIKey holds details about calls to the InsertAPIKey method.
+		InsertAPIKey []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// K is the k argument value.
+			K apikeyCore.APIKey
+		}
 		// InsertBranchReviewer holds details about calls to the InsertBranchReviewer method.
 		InsertBranchReviewer []struct {
 			// Ctx is the ctx argument value.
@@ -1247,6 +1308,15 @@ type DBMock struct {
 			Ctx context.Context
 			// T is the t argument value.
 			T tag.Tag
+		}
+		// MarkAPIKeyUsed holds details about calls to the MarkAPIKeyUsed method.
+		MarkAPIKeyUsed []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// ID is the id argument value.
+			ID xid.ID
+			// At is the at argument value.
+			At time.Time
 		}
 		// MarkReadByNotificationsIDs holds details about calls to the MarkReadByNotificationsIDs method.
 		MarkReadByNotificationsIDs []struct {
@@ -1498,6 +1568,7 @@ type DBMock struct {
 	lockCountDocumentBranches                     sync.RWMutex
 	lockCreateVariable                            sync.RWMutex
 	lockCreateVariableGroup                       sync.RWMutex
+	lockDeleteAPIKey                              sync.RWMutex
 	lockDeleteBranchReviewer                      sync.RWMutex
 	lockDeleteDataSource                          sync.RWMutex
 	lockDeleteDocument                            sync.RWMutex
@@ -1513,6 +1584,8 @@ type DBMock struct {
 	lockDeleteSlackUserLink                       sync.RWMutex
 	lockDeleteTag                                 sync.RWMutex
 	lockDetachDocumentHooksByBranchID             sync.RWMutex
+	lockFetchAPIKeyBySecretHashUnsafe             sync.RWMutex
+	lockFetchAPIKeys                              sync.RWMutex
 	lockFetchBranchReviewer                       sync.RWMutex
 	lockFetchBranchReviewers                      sync.RWMutex
 	lockFetchBranchTagIDs                         sync.RWMutex
@@ -1548,6 +1621,7 @@ type DBMock struct {
 	lockFetchSlackUserLinkByUserID                sync.RWMutex
 	lockFetchTag                                  sync.RWMutex
 	lockFetchTagTree                              sync.RWMutex
+	lockInsertAPIKey                              sync.RWMutex
 	lockInsertBranchReviewer                      sync.RWMutex
 	lockInsertDataSource                          sync.RWMutex
 	lockInsertDocument                            sync.RWMutex
@@ -1561,6 +1635,7 @@ type DBMock struct {
 	lockInsertSlackMessage                        sync.RWMutex
 	lockInsertSlackUserLink                       sync.RWMutex
 	lockInsertTag                                 sync.RWMutex
+	lockMarkAPIKeyUsed                            sync.RWMutex
 	lockMarkReadByNotificationsIDs                sync.RWMutex
 	lockPromoteBranchApprovals                    sync.RWMutex
 	lockRecordDocumentBranchHistoryEntry          sync.RWMutex
@@ -1977,6 +2052,49 @@ func (mock *DBMock) CreateVariableGroupCalls() []struct {
 	mock.lockCreateVariableGroup.RLock()
 	calls = mock.calls.CreateVariableGroup
 	mock.lockCreateVariableGroup.RUnlock()
+	return calls
+}
+
+// DeleteAPIKey calls DeleteAPIKeyFunc.
+func (mock *DBMock) DeleteAPIKey(ctx context.Context, id xid.ID, organizationID string) error {
+	callInfo := struct {
+		Ctx            context.Context
+		ID             xid.ID
+		OrganizationID string
+	}{
+		Ctx:            ctx,
+		ID:             id,
+		OrganizationID: organizationID,
+	}
+	mock.lockDeleteAPIKey.Lock()
+	mock.calls.DeleteAPIKey = append(mock.calls.DeleteAPIKey, callInfo)
+	mock.lockDeleteAPIKey.Unlock()
+	if mock.DeleteAPIKeyFunc == nil {
+		var (
+			errOut error
+		)
+		return errOut
+	}
+	return mock.DeleteAPIKeyFunc(ctx, id, organizationID)
+}
+
+// DeleteAPIKeyCalls gets all the calls that were made to DeleteAPIKey.
+// Check the length with:
+//
+//	len(mockedDB.DeleteAPIKeyCalls())
+func (mock *DBMock) DeleteAPIKeyCalls() []struct {
+	Ctx            context.Context
+	ID             xid.ID
+	OrganizationID string
+} {
+	var calls []struct {
+		Ctx            context.Context
+		ID             xid.ID
+		OrganizationID string
+	}
+	mock.lockDeleteAPIKey.RLock()
+	calls = mock.calls.DeleteAPIKey
+	mock.lockDeleteAPIKey.RUnlock()
 	return calls
 }
 
@@ -2615,6 +2733,86 @@ func (mock *DBMock) DetachDocumentHooksByBranchIDCalls() []struct {
 	mock.lockDetachDocumentHooksByBranchID.RLock()
 	calls = mock.calls.DetachDocumentHooksByBranchID
 	mock.lockDetachDocumentHooksByBranchID.RUnlock()
+	return calls
+}
+
+// FetchAPIKeyBySecretHashUnsafe calls FetchAPIKeyBySecretHashUnsafeFunc.
+func (mock *DBMock) FetchAPIKeyBySecretHashUnsafe(ctx context.Context, secretHash []byte) (*apikeyCore.APIKey, error) {
+	callInfo := struct {
+		Ctx        context.Context
+		SecretHash []byte
+	}{
+		Ctx:        ctx,
+		SecretHash: secretHash,
+	}
+	mock.lockFetchAPIKeyBySecretHashUnsafe.Lock()
+	mock.calls.FetchAPIKeyBySecretHashUnsafe = append(mock.calls.FetchAPIKeyBySecretHashUnsafe, callInfo)
+	mock.lockFetchAPIKeyBySecretHashUnsafe.Unlock()
+	if mock.FetchAPIKeyBySecretHashUnsafeFunc == nil {
+		var (
+			aPIKeyOut *apikeyCore.APIKey
+			errOut    error
+		)
+		return aPIKeyOut, errOut
+	}
+	return mock.FetchAPIKeyBySecretHashUnsafeFunc(ctx, secretHash)
+}
+
+// FetchAPIKeyBySecretHashUnsafeCalls gets all the calls that were made to FetchAPIKeyBySecretHashUnsafe.
+// Check the length with:
+//
+//	len(mockedDB.FetchAPIKeyBySecretHashUnsafeCalls())
+func (mock *DBMock) FetchAPIKeyBySecretHashUnsafeCalls() []struct {
+	Ctx        context.Context
+	SecretHash []byte
+} {
+	var calls []struct {
+		Ctx        context.Context
+		SecretHash []byte
+	}
+	mock.lockFetchAPIKeyBySecretHashUnsafe.RLock()
+	calls = mock.calls.FetchAPIKeyBySecretHashUnsafe
+	mock.lockFetchAPIKeyBySecretHashUnsafe.RUnlock()
+	return calls
+}
+
+// FetchAPIKeys calls FetchAPIKeysFunc.
+func (mock *DBMock) FetchAPIKeys(ctx context.Context, organizationID string) ([]apikeyCore.APIKey, error) {
+	callInfo := struct {
+		Ctx            context.Context
+		OrganizationID string
+	}{
+		Ctx:            ctx,
+		OrganizationID: organizationID,
+	}
+	mock.lockFetchAPIKeys.Lock()
+	mock.calls.FetchAPIKeys = append(mock.calls.FetchAPIKeys, callInfo)
+	mock.lockFetchAPIKeys.Unlock()
+	if mock.FetchAPIKeysFunc == nil {
+		var (
+			aPIKeysOut []apikeyCore.APIKey
+			errOut     error
+		)
+		return aPIKeysOut, errOut
+	}
+	return mock.FetchAPIKeysFunc(ctx, organizationID)
+}
+
+// FetchAPIKeysCalls gets all the calls that were made to FetchAPIKeys.
+// Check the length with:
+//
+//	len(mockedDB.FetchAPIKeysCalls())
+func (mock *DBMock) FetchAPIKeysCalls() []struct {
+	Ctx            context.Context
+	OrganizationID string
+} {
+	var calls []struct {
+		Ctx            context.Context
+		OrganizationID string
+	}
+	mock.lockFetchAPIKeys.RLock()
+	calls = mock.calls.FetchAPIKeys
+	mock.lockFetchAPIKeys.RUnlock()
 	return calls
 }
 
@@ -4155,6 +4353,45 @@ func (mock *DBMock) FetchTagTreeCalls() []struct {
 	return calls
 }
 
+// InsertAPIKey calls InsertAPIKeyFunc.
+func (mock *DBMock) InsertAPIKey(ctx context.Context, k apikeyCore.APIKey) error {
+	callInfo := struct {
+		Ctx context.Context
+		K   apikeyCore.APIKey
+	}{
+		Ctx: ctx,
+		K:   k,
+	}
+	mock.lockInsertAPIKey.Lock()
+	mock.calls.InsertAPIKey = append(mock.calls.InsertAPIKey, callInfo)
+	mock.lockInsertAPIKey.Unlock()
+	if mock.InsertAPIKeyFunc == nil {
+		var (
+			errOut error
+		)
+		return errOut
+	}
+	return mock.InsertAPIKeyFunc(ctx, k)
+}
+
+// InsertAPIKeyCalls gets all the calls that were made to InsertAPIKey.
+// Check the length with:
+//
+//	len(mockedDB.InsertAPIKeyCalls())
+func (mock *DBMock) InsertAPIKeyCalls() []struct {
+	Ctx context.Context
+	K   apikeyCore.APIKey
+} {
+	var calls []struct {
+		Ctx context.Context
+		K   apikeyCore.APIKey
+	}
+	mock.lockInsertAPIKey.RLock()
+	calls = mock.calls.InsertAPIKey
+	mock.lockInsertAPIKey.RUnlock()
+	return calls
+}
+
 // InsertBranchReviewer calls InsertBranchReviewerFunc.
 func (mock *DBMock) InsertBranchReviewer(ctx context.Context, reviewer document.BranchReviewer) error {
 	callInfo := struct {
@@ -4659,6 +4896,49 @@ func (mock *DBMock) InsertTagCalls() []struct {
 	mock.lockInsertTag.RLock()
 	calls = mock.calls.InsertTag
 	mock.lockInsertTag.RUnlock()
+	return calls
+}
+
+// MarkAPIKeyUsed calls MarkAPIKeyUsedFunc.
+func (mock *DBMock) MarkAPIKeyUsed(ctx context.Context, id xid.ID, at time.Time) error {
+	callInfo := struct {
+		Ctx context.Context
+		ID  xid.ID
+		At  time.Time
+	}{
+		Ctx: ctx,
+		ID:  id,
+		At:  at,
+	}
+	mock.lockMarkAPIKeyUsed.Lock()
+	mock.calls.MarkAPIKeyUsed = append(mock.calls.MarkAPIKeyUsed, callInfo)
+	mock.lockMarkAPIKeyUsed.Unlock()
+	if mock.MarkAPIKeyUsedFunc == nil {
+		var (
+			errOut error
+		)
+		return errOut
+	}
+	return mock.MarkAPIKeyUsedFunc(ctx, id, at)
+}
+
+// MarkAPIKeyUsedCalls gets all the calls that were made to MarkAPIKeyUsed.
+// Check the length with:
+//
+//	len(mockedDB.MarkAPIKeyUsedCalls())
+func (mock *DBMock) MarkAPIKeyUsedCalls() []struct {
+	Ctx context.Context
+	ID  xid.ID
+	At  time.Time
+} {
+	var calls []struct {
+		Ctx context.Context
+		ID  xid.ID
+		At  time.Time
+	}
+	mock.lockMarkAPIKeyUsed.RLock()
+	calls = mock.calls.MarkAPIKeyUsed
+	mock.lockMarkAPIKeyUsed.RUnlock()
 	return calls
 }
 

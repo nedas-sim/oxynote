@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jarcoal/httpmock"
+	apikeyCore "github.com/oxynote/oxynote/server/core/internal/apikey"
 	githubCore "github.com/oxynote/oxynote/server/core/internal/apps/github"
 	slackCore "github.com/oxynote/oxynote/server/core/internal/apps/slack"
 	orgCore "github.com/oxynote/oxynote/server/core/internal/org"
@@ -129,6 +130,9 @@ func Test_Server_router(t *testing.T) {
 	t.Parallel()
 
 	least := map[string]orgCore.Role{
+		"DELETE /api-keys/{apiKeyId}":                                            orgCore.RoleAdmin,
+		"GET /api-keys/":                                                         orgCore.RoleAdmin,
+		"POST /api-keys/":                                                        orgCore.RoleAdmin,
 		"DELETE /data-sources/{dataSourceId}/":                                   orgCore.RoleAdmin,
 		"DELETE /documents/{documentId}/":                                        orgCore.RoleEditor,
 		"DELETE /documents/{documentId}/branches/{branchId}/reviewers/":          orgCore.RoleEditor,
@@ -136,44 +140,44 @@ func Test_Server_router(t *testing.T) {
 		"DELETE /documents/{documentId}/comments/{commentId}/":                   orgCore.RoleEditor,
 		"DELETE /documents/{documentId}/comments/{commentId}/replies/{replyId}/": orgCore.RoleEditor,
 		"DELETE /documents/{documentId}/hooks/{hookId}/":                         orgCore.RoleEditor,
-		"DELETE /github/":                                                   orgCore.RoleAdmin,
-		"DELETE /slack/":                                                    orgCore.RoleAdmin,
-		"DELETE /slack/users/":                                              orgCore.RoleViewer,
-		"DELETE /tags/{tagId}":                                              orgCore.RoleEditor,
-		"DELETE /variables/groups/{groupId}":                                orgCore.RoleEditor,
-		"DELETE /variables/{variableId}/":                                   orgCore.RoleEditor,
-		"DELETE /variables/{variableId}/value":                              orgCore.RoleViewer,
-		"GET /ai/chat":                                                      orgCore.RoleViewer,
-		"GET /capabilities":                                                 orgCore.RoleViewer,
-		"GET /data-sources/":                                                orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/":                                 orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/connection":                       orgCore.RoleAdmin,
-		"GET /data-sources/{dataSourceId}/logs/":                            orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/logs/fields/":                     orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/logs/fields/{field}/values":       orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/logs/volume":                      orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/prometheus/labels/":               orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/prometheus/labels/{label}/values": orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/prometheus/metadata":              orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/prometheus/series":                orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/query":                            orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/sql/metadata":                     orgCore.RoleViewer,
-		"GET /data-sources/{dataSourceId}/sql/query-labels":                 orgCore.RoleViewer,
-		"GET /documents/recent":                                             orgCore.RoleViewer,
-		"GET /documents/search":                                             orgCore.RoleViewer,
-		"GET /documents/search/legacy":                                      orgCore.RoleViewer,
-		"GET /documents/tree/":                                              orgCore.RoleViewer,
-		"GET /documents/{documentId}/access":                                orgCore.RoleViewer,
-		"GET /documents/{documentId}/branches/":                             orgCore.RoleViewer,
-		"GET /documents/{documentId}/branches/{branchId}/reviewers/":        orgCore.RoleViewer,
-		"GET /documents/{documentId}/branches/{branchId}/search":            orgCore.RoleViewer,
-		"GET /documents/{documentId}/branches/{branchId}/tags/":             orgCore.RoleViewer,
-		"GET /documents/{documentId}/branches/{branchId}/views":             orgCore.RoleViewer,
-		"GET /documents/{documentId}/comments/":                             orgCore.RoleViewer,
-		"GET /documents/{documentId}/comments/{commentId}/":                 orgCore.RoleViewer,
-		"GET /documents/{documentId}/files/{ref}":                           orgCore.RoleViewer,
-		"GET /documents/{documentId}/hooks/":                                orgCore.RoleViewer,
-		"GET /documents/{documentId}/maintainers":                           orgCore.RoleViewer,
+		"DELETE /github/":                                                        orgCore.RoleAdmin,
+		"DELETE /slack/":                                                         orgCore.RoleAdmin,
+		"DELETE /slack/users/":                                                   orgCore.RoleViewer,
+		"DELETE /tags/{tagId}":                                                   orgCore.RoleEditor,
+		"DELETE /variables/groups/{groupId}":                                     orgCore.RoleEditor,
+		"DELETE /variables/{variableId}/":                                        orgCore.RoleEditor,
+		"DELETE /variables/{variableId}/value":                                   orgCore.RoleViewer,
+		"GET /ai/chat":                                                           orgCore.RoleViewer,
+		"GET /capabilities":                                                      orgCore.RoleViewer,
+		"GET /data-sources/":                                                     orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/":                                      orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/connection":                            orgCore.RoleAdmin,
+		"GET /data-sources/{dataSourceId}/logs/":                                 orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/logs/fields/":                          orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/logs/fields/{field}/values":            orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/logs/volume":                           orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/prometheus/labels/":                    orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/prometheus/labels/{label}/values":      orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/prometheus/metadata":                   orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/prometheus/series":                     orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/query":                                 orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/sql/metadata":                          orgCore.RoleViewer,
+		"GET /data-sources/{dataSourceId}/sql/query-labels":                      orgCore.RoleViewer,
+		"GET /documents/recent":                                                  orgCore.RoleViewer,
+		"GET /documents/search":                                                  orgCore.RoleViewer,
+		"GET /documents/search/legacy":                                           orgCore.RoleViewer,
+		"GET /documents/tree/":                                                   orgCore.RoleViewer,
+		"GET /documents/{documentId}/access":                                     orgCore.RoleViewer,
+		"GET /documents/{documentId}/branches/":                                  orgCore.RoleViewer,
+		"GET /documents/{documentId}/branches/{branchId}/reviewers/":             orgCore.RoleViewer,
+		"GET /documents/{documentId}/branches/{branchId}/search":                 orgCore.RoleViewer,
+		"GET /documents/{documentId}/branches/{branchId}/tags/":                  orgCore.RoleViewer,
+		"GET /documents/{documentId}/branches/{branchId}/views":                  orgCore.RoleViewer,
+		"GET /documents/{documentId}/comments/":                                  orgCore.RoleViewer,
+		"GET /documents/{documentId}/comments/{commentId}/":                      orgCore.RoleViewer,
+		"GET /documents/{documentId}/files/{ref}":                                orgCore.RoleViewer,
+		"GET /documents/{documentId}/hooks/":                                     orgCore.RoleViewer,
+		"GET /documents/{documentId}/maintainers":                                orgCore.RoleViewer,
 		"GET /github/":                                   orgCore.RoleViewer,
 		"GET /github/connect":                            orgCore.RoleAdmin,
 		"GET /github/install":                            orgCore.RoleAdmin,
@@ -261,6 +265,66 @@ func Test_Server_router(t *testing.T) {
 			assertRoleCheck(t, "/api", route, role)
 		})
 	}
+
+	// the only routes an API key reaches. A role-checked route outside
+	// this list has to refuse a key even when the key holds every scope.
+	keyRoutes := map[string]bool{
+		"GET /documents/tree/": true,
+		"POST /documents/":     true,
+	}
+
+	for route, role := range least {
+		if role == orgCore.RoleViewer && !keyRoutes[route] {
+			continue
+		}
+
+		t.Run("API key on "+route, func(t *testing.T) {
+			t.Parallel()
+
+			assertAPIKeyReach(t, route, keyRoutes[route])
+		})
+	}
+}
+
+// assertAPIKeyReach sends the route a request carrying an admin's API key
+// with every scope, and checks whether the route lets the key in.
+func assertAPIKeyReach(t *testing.T, route string, allowed bool) {
+	t.Helper()
+
+	method, pattern, found := strings.Cut(route, " ")
+	require.True(t, found, "%s names no method", route)
+
+	path := "/api" + _routeParam.ReplaceAllStringFunc(pattern, func(string) string {
+		return xid.New().String()
+	})
+
+	db := stubRoleDB(orgCore.RoleAdmin)
+	db.FetchAPIKeyBySecretHashUnsafeFunc = func(context.Context, []byte) (*apikeyCore.APIKey, error) {
+		return &apikeyCore.APIKey{
+			ID:             xid.New(),
+			OrganizationID: "org1",
+			UserID:         "u1",
+			Scopes:         apikeyCore.Scopes{apikeyCore.ScopeDocumentsRead, apikeyCore.ScopeDocumentsWrite},
+		}, nil
+	}
+
+	s := stubRoleServer(t, db)
+	rec := httptest.NewRecorder()
+
+	req := httptest.NewRequest(method, "http://test.com"+path, http.NoBody)
+	req.Header.Set(auth.HeaderAPIKey, "s3cret")
+
+	s.httpRouter().ServeHTTP(rec, req)
+
+	assert.Len(t, db.FetchAPIKeyBySecretHashUnsafeCalls(), 1)
+
+	if allowed {
+		assert.NotContains(t, rec.Body.String(), "api_key.not_allowed", "%s refused the key", route)
+		return
+	}
+
+	assert.Equal(t, http.StatusForbidden, rec.Code, "%s let the key in", route)
+	assert.JSONEq(t, `{"code":"api_key.not_allowed","message":"api key cannot be used here"}`, rec.Body.String())
 }
 
 // The branch operations auth-realtime forwards need an editor, the same

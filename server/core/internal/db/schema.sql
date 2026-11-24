@@ -1,5 +1,33 @@
 -- generated from migrations/ by Test_Schema. Do not edit; run `make schema` in server/core.
 
+CREATE SCHEMA fork;
+
+CREATE TABLE fork.api_keys (
+    id text NOT NULL,
+    fk_organization_id text NOT NULL,
+    fk_user_id text NOT NULL,
+    key_name text NOT NULL,
+    secret_hash bytea NOT NULL,
+    scopes jsonb NOT NULL,
+    expires_at timestamp without time zone,
+    last_used_at timestamp without time zone,
+    created_at timestamp without time zone NOT NULL,
+    fk_created_by text
+);
+
+ALTER TABLE ONLY fork.api_keys
+    ADD CONSTRAINT api_keys_fk_organization_id_key_name_key UNIQUE (fk_organization_id, key_name);
+
+ALTER TABLE ONLY fork.api_keys
+    ADD CONSTRAINT api_keys_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY fork.api_keys
+    ADD CONSTRAINT api_keys_secret_hash_key UNIQUE (secret_hash);
+
+CREATE INDEX api_keys_fk_created_by_idx ON fork.api_keys USING btree (fk_created_by);
+
+CREATE INDEX api_keys_fk_user_id_idx ON fork.api_keys USING btree (fk_user_id);
+
 CREATE TABLE public.branch_reviewers (
     fk_branch_id text NOT NULL,
     fk_user_id text NOT NULL,
@@ -678,6 +706,9 @@ ALTER TABLE ONLY public.organizations
 ALTER TABLE ONLY public.organizations
     ADD CONSTRAINT organizations_slug_key UNIQUE (slug);
 
+ALTER TABLE ONLY fork.api_keys
+    ADD CONSTRAINT api_keys_fk_organization_id_fkey FOREIGN KEY (fk_organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+
 CREATE TABLE public.personal_variable_groups (
     id text NOT NULL,
     fk_organization_id text NOT NULL,
@@ -946,3 +977,9 @@ ALTER TABLE ONLY public.users
 
 ALTER TABLE ONLY public.users
     ADD CONSTRAINT users_pkey PRIMARY KEY (id);
+
+ALTER TABLE ONLY fork.api_keys
+    ADD CONSTRAINT api_keys_fk_created_by_fkey FOREIGN KEY (fk_created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+ALTER TABLE ONLY fork.api_keys
+    ADD CONSTRAINT api_keys_fk_user_id_fkey FOREIGN KEY (fk_user_id) REFERENCES public.users(id) ON DELETE CASCADE;

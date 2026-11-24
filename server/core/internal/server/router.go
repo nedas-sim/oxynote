@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
+	apikeyCore "github.com/oxynote/oxynote/server/core/internal/apikey"
 	orgCore "github.com/oxynote/oxynote/server/core/internal/org"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/auth"
 	"github.com/oxynote/oxynote/server/core/pkg/httpserver"
@@ -215,16 +216,22 @@ func (s *Server) appsRouter() chi.Router {
 }
 
 // router prepares all main application routes.
-func (s *Server) router() chi.Router {
+func (s *Server) router() chi.Router { //nolint:maintidx // one flat URL tree reads better than one split across functions
 	r := chi.NewRouter()
 
 	s.setupCORS(r)
-	r.Use(auth.Middleware(s.log, s.opts.Auth, s.client))
+	r.Use(auth.MiddlewareWithAPIKeys(s.log, s.opts.Auth, s.client, s.db))
 
 	// every member may read, so a route without a role check is open to
 	// viewers. Writes name the least role they need.
 	requireEditor := auth.RequireRole(s.log, s.db, orgCore.RoleEditor)
 	requireAdmin := auth.RequireRole(s.log, s.db, orgCore.RoleAdmin)
+
+	// an API key reaches only the routes wrapped in these, and only with
+	// the scope they name. They come before any role check, because the
+	// role check reads the session.
+	allowKeyRead := auth.AllowAPIKey(s.log, apikeyCore.ScopeDocumentsRead)
+	allowKeyWrite := auth.AllowAPIKey(s.log, apikeyCore.ScopeDocumentsWrite)
 
 	r.Handle("/ws", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s.ws.ServeHTTP(w, r)
@@ -337,7 +344,7 @@ func (s *Server) router() chi.Router {
 		sr.Get("/search", s.handlers.document.SearchDocuments)
 		sr.Get("/search/legacy", s.handlers.document.SearchDocumentsLegacy)
 		sr.Get("/recent", s.handlers.document.FetchRecentlyViewedDocuments)
-		sr.With(requireEditor).Post("/", s.handlers.document.CreateDocument)
+		sr.With(allowKeyWrite, requireEditor).Post("/", s.handlers.document.CreateDocument)
 		sr.Route("/{documentId}", func(ssr chi.Router) {
 			ssr.Use(s.handlers.document.RequireDocumentAccess)
 			ssr.Get("/access", s.handlers.document.VerifyDocumentAccess)
@@ -405,7 +412,7 @@ func (s *Server) router() chi.Router {
 
 		sr.Route("/tree", func(ssr chi.Router) {
 			ssr.With(requireEditor).Put("/", s.handlers.document.UpdateDocumentTree)
-			ssr.Get("/", s.handlers.document.FetchDocumentTree)
+			ssr.With(allowKeyRead).Get("/", s.handlers.document.FetchDocumentTree)
 		})
 	})
 
@@ -431,6 +438,8 @@ func (s *Server) router() chi.Router {
 		})
 	})
 
+	r.With(requireAdmin).Mount("/api-keys", s.apiKeysRouter())
+
 	r.Route("/tags", func(sr chi.Router) {
 		sr.With(requireEditor).Post("/", s.handlers.tag.CreateTag)
 		sr.With(requireEditor).Put("/{tagId}", s.handlers.tag.UpdateTag)
@@ -441,6 +450,18 @@ func (s *Server) router() chi.Router {
 			ssr.With(requireEditor).Put("/", s.handlers.tag.UpdateTagTree)
 		})
 	})
+
+	return r
+}
+
+// apiKeysRouter prepares the routes admins manage API keys with. They take
+// a session cookie only, so a key can never make another key.
+func (s *Server) apiKeysRouter() chi.Router {
+	r := chi.NewRouter()
+
+	r.Get("/", s.handlers.apiKey.FetchAPIKeys)
+	r.Post("/", s.handlers.apiKey.CreateAPIKey)
+	r.Delete("/{apiKeyId}", s.handlers.apiKey.DeleteAPIKey)
 
 	return r
 }

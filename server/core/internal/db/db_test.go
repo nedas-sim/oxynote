@@ -21,6 +21,7 @@ import (
 	"github.com/lann/builder"
 	"github.com/orlangure/gnomock"
 	pgDocker "github.com/orlangure/gnomock/preset/postgres"
+	"github.com/oxynote/oxynote/server/core/internal/apikey"
 	"github.com/oxynote/oxynote/server/core/internal/datasource"
 	"github.com/oxynote/oxynote/server/core/internal/db/migrations"
 	"github.com/oxynote/oxynote/server/core/internal/org"
@@ -233,6 +234,12 @@ func Test_DetectError(t *testing.T) {
 			return tcase{
 				Err:    err,
 				Result: tag.ErrDuplicateTagName,
+			}
+		},
+		"Duplicate API key name": func(*testing.T) tcase {
+			return tcase{
+				Err:    &pgconn.PgError{Code: "23505", ConstraintName: "api_keys_fk_organization_id_key_name_key"},
+				Result: apikey.ErrDuplicateKeyName,
 			}
 		},
 		"Duplicate variable group name": func(*testing.T) tcase {

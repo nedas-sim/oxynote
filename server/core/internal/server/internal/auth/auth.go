@@ -27,8 +27,14 @@ const _headerForwardedFor = "X-Forwarded-For"
 // _contextKey is a custom type for context keys to avoid collisions.
 type _contextKey int
 
-// _contextKeySession is the key used to store the user ID in the context.
-const _contextKeySession _contextKey = iota
+const (
+	// _contextKeySession is the key used to store the user ID in the context.
+	_contextKeySession _contextKey = iota
+
+	// _contextKeyAPIKey is the key used to store the API key a request
+	// authenticated with.
+	_contextKeyAPIKey
+)
 
 // Options specifies options for auth.
 type Options struct {
@@ -114,14 +120,28 @@ func AddSessionToContext(ctx context.Context, session Session) context.Context {
 	return context.WithValue(ctx, _contextKeySession, session)
 }
 
-// ExtractSessionFromContext extracts the session from the context.
+// ExtractSessionFromContext extracts the session from the context. A
+// session that came from an API key is refused unless the route allowed
+// keys.
 func ExtractSessionFromContext(ctx context.Context) (Session, error) {
-	session, ok := ctx.Value(_contextKeySession).(Session)
+	session, ok := sessionFromContext(ctx)
 	if !ok {
 		return Session{}, httpserver.ErrNotAuthenticated
 	}
 
+	if grant, ok := ctx.Value(_contextKeyAPIKey).(apiKeyGrant); ok && !grant.allowed {
+		return Session{}, _errAPIKeyNotAllowed
+	}
+
 	return session, nil
+}
+
+// sessionFromContext returns the session stored in the context, however
+// the request authenticated.
+func sessionFromContext(ctx context.Context) (Session, bool) {
+	session, ok := ctx.Value(_contextKeySession).(Session)
+
+	return session, ok
 }
 
 // RequireSession extracts the session the middleware stored on the request

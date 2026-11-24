@@ -164,6 +164,15 @@ variables:
           - server/core/internal/**/variable/**
           - server/core/internal/db/variable*
 
+api-keys:
+  - changed-files:
+      - any-glob-to-any-file:
+          - web/app/components/settings/ApiKey*
+          - web/app/composables/api/useApiKeyAPI.ts
+          - server/core/internal/**/apikey/**
+          - server/core/internal/db/api_key*
+          - server/core/internal/db/forkmigrations/**
+
 document-tags:
   - changed-files:
       - any-glob-to-any-file:

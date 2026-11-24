@@ -54,6 +54,7 @@ func Test_Schema(t *testing.T) {
 		"--no-owner",
 		"--no-privileges",
 		"--exclude-table=public.goose_db_version",
+		"--exclude-table=fork.goose_db_version",
 		"--username="+_pgUser,
 		"--dbname="+name,
 	)

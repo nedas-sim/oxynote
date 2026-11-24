@@ -21,6 +21,7 @@ import (
 	pgx "github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 	"github.com/lann/builder"
+	"github.com/oxynote/oxynote/server/core/internal/apikey"
 	"github.com/oxynote/oxynote/server/core/internal/db/migrations"
 	"github.com/oxynote/oxynote/server/core/internal/tag"
 	"github.com/oxynote/oxynote/server/core/internal/variable"
@@ -39,6 +40,16 @@ import (
 //
 //go:embed migrations
 var _migrations embed.FS
+
+// _forkMigrations contains the migrations of the fork schema. They run
+// after the migrations above and are tracked in their own table, so the
+// upstream migrations never see them.
+//
+//go:embed forkmigrations
+var _forkMigrations embed.FS
+
+// _forkVersionTable is the goose version table of the fork schema.
+const _forkVersionTable = "fork.goose_db_version"
 
 const (
 	// _maxIdleConnections is the maximum number of idle connections to the database.
@@ -73,10 +84,11 @@ type agent struct {
 type DB struct {
 	agent
 
-	log        *slog.Logger
-	sql        *sqlx.DB
-	metrics    metricutil.Factory
-	migrations *goose.Provider
+	log            *slog.Logger
+	sql            *sqlx.DB
+	metrics        metricutil.Factory
+	migrations     *goose.Provider
+	forkMigrations *goose.Provider
 
 	closer io.Closer
 }
@@ -186,6 +198,32 @@ func New(
 		)
 	}
 
+	forkFsys, err := fs.Sub(_forkMigrations, "forkmigrations")
+	if err != nil {
+		// NOCOV: since all arguments are constants, they
+		// are always valid.
+		return nil, ioutil.AppendCloseErr(
+			ioutil.MultiCloser(true, closers...),
+			err,
+		)
+	}
+
+	forkProvider, err := goose.NewProvider(
+		goose.DialectPostgres,
+		sqlDB.DB,
+		forkFsys,
+		goose.WithTableName(_forkVersionTable),
+		goose.WithDisableGlobalRegistry(true),
+	)
+	if err != nil {
+		// NOCOV: error cannot be produced because the
+		// migrations are fixed at build time.
+		return nil, ioutil.AppendCloseErr(
+			ioutil.MultiCloser(true, closers...),
+			err,
+		)
+	}
+
 	db := &DB{
 		log: log.With("component", "database"),
 		sql: sqlDB,
@@ -194,8 +232,9 @@ func New(
 			builder: sq.StatementBuilderType(builder.EmptyBuilder).PlaceholderFormat(sq.Dollar),
 			opts:    opts,
 		},
-		metrics:    metrics,
-		migrations: provider,
+		metrics:        metrics,
+		migrations:     provider,
+		forkMigrations: forkProvider,
 	}
 
 	if err = db.migrateUp(); err != nil {
@@ -221,7 +260,17 @@ func (db *DB) migrateUp() error {
 		return fmt.Errorf("moving sql-migrate history: %w", err)
 	}
 
-	_, err := db.migrations.Up(ctx)
+	if _, err := db.migrations.Up(ctx); err != nil {
+		return err
+	}
+
+	// goose creates its version table before it runs any migration, so
+	// the schema that holds the table has to exist first.
+	if _, err := db.sql.ExecContext(ctx, "CREATE SCHEMA IF NOT EXISTS fork"); err != nil {
+		return fmt.Errorf("creating the fork schema: %w", err)
+	}
+
+	_, err := db.forkMigrations.Up(ctx)
 
 	return err
 }
@@ -362,6 +411,8 @@ func DetectError(err error) error {
 			)
 		case "tags_fk_organization_id_tag_name_key":
 			return tag.ErrDuplicateTagName
+		case "api_keys_fk_organization_id_key_name_key":
+			return apikey.ErrDuplicateKeyName
 		case "personal_variable_groups_fk_organization_id_group_name_key":
 			return variable.ErrDuplicateGroupName
 		case "personal_variables_fk_organization_id_variable_key_key":

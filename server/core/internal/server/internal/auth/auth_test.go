@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/jarcoal/httpmock"
+	"github.com/oxynote/oxynote/server/core/internal/apikey"
 	"github.com/oxynote/oxynote/server/core/internal/org"
 	"github.com/oxynote/oxynote/server/core/pkg/httpserver"
 	"github.com/oxynote/oxynote/server/core/pkg/testutil"
@@ -692,6 +693,18 @@ func Test_ExtractSessionFromContext(t *testing.T) {
 			Ctx:    AddSessionToContext(context.Background(), session),
 			Result: session,
 		},
+		"API key session on a route that does not allow keys": {
+			Ctx: addAPIKeyToContext(AddSessionToContext(context.Background(), session), apikey.APIKey{}),
+			Err: _errAPIKeyNotAllowed,
+		},
+		"API key session on a route that allows keys": {
+			Ctx: context.WithValue(
+				AddSessionToContext(context.Background(), session),
+				_contextKeyAPIKey,
+				apiKeyGrant{allowed: true},
+			),
+			Result: session,
+		},
 	}
 
 	for cn, c := range cc {
@@ -708,4 +721,17 @@ func Test_ExtractSessionFromContext(t *testing.T) {
 			assert.Equal(t, c.Result, got)
 		})
 	}
+}
+
+func Test_sessionFromContext(t *testing.T) {
+	t.Parallel()
+
+	session := Session{UserID: "u1", ActiveOrganizationID: "org1"}
+
+	_, ok := sessionFromContext(context.Background())
+	assert.False(t, ok)
+
+	got, ok := sessionFromContext(addAPIKeyToContext(AddSessionToContext(context.Background(), session), apikey.APIKey{}))
+	assert.True(t, ok)
+	assert.Equal(t, session, got)
 }

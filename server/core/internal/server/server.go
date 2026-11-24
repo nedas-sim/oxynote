@@ -22,6 +22,7 @@ import (
 	hookCore "github.com/oxynote/oxynote/server/core/internal/document/hook"
 	notificationCore "github.com/oxynote/oxynote/server/core/internal/notification"
 	"github.com/oxynote/oxynote/server/core/internal/search"
+	"github.com/oxynote/oxynote/server/core/internal/server/internal/apikey"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/assistant"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/auth"
 	"github.com/oxynote/oxynote/server/core/internal/server/internal/block"
@@ -109,8 +110,9 @@ type Server struct {
 	fc     metricutil.Factory
 	client *http.Client
 
-	// db is the database the per-route role checks read.
-	db auth.DB
+	// db is the database the per-route role checks and the API key
+	// authentication read.
+	db auth.KeyDB
 
 	ws wsserver.Pool
 
@@ -136,6 +138,7 @@ type Server struct {
 		email        *email.Handler
 		ai           *assistant.Handler
 		mcp          *mcp.Handler
+		apiKey       *apikey.Handler
 	}
 
 	opts Options
@@ -194,6 +197,7 @@ func NewServer(
 	)
 	srv.handlers.document = document.NewHandler(log, db, hookMan, searcher, searchQueue, notifier, storageClient)
 	srv.handlers.tag = tag.NewHandler(log, db)
+	srv.handlers.apiKey = apikey.NewHandler(log, db)
 	srv.handlers.variable = variable.NewHandler(log, variableMan)
 	srv.handlers.comment = comment.NewHandler(log, db, notifier)
 	srv.handlers.files = files.NewHandler(log, db, storageClient, opts.PublicURL)
@@ -372,7 +376,8 @@ func (s *Server) bindVersionPing(tpc wsserver.Topic) {
 //go:generate ../../scripts/codegen/mock -t internal DB db
 //nolint:interfacebloat // facade composed of the handlers' interfaces
 type DB interface {
-	auth.DB
+	auth.KeyDB
+	apikey.DB
 	assistant.DB
 	document.DB
 	comment.DB
