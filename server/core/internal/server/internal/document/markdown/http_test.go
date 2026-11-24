@@ -420,8 +420,8 @@ func Test_Handler_UpdateDocumentMarkdown(t *testing.T) {
 			return tcase{
 				Fixture:  f,
 				Body:     body(t, parentID, "Changed.\n"),
-				Code:     http.StatusConflict,
-				RespJSON: `{"code":"document.branch_protected","message":"the default branch is protected"}`,
+				Code:     http.StatusForbidden,
+				RespJSON: `{"code":"document.branch_protected","message":"a protected branch cannot be changed"}`,
 				Checks:   nothingWritten,
 			}
 		},

@@ -20,10 +20,6 @@ import (
 )
 
 var (
-	// _errBranchProtected is returned when the default branch is
-	// protected, so only its reviewers' merges may change it.
-	_errBranchProtected = errutil.New(http.StatusConflict, "document.branch_protected", "the default branch is protected")
-
 	// _errHeadingNotFound is returned when no heading matches the one
 	// asked for.
 	_errHeadingNotFound = errutil.New(http.StatusNotFound, "markdown.heading_not_found", "no heading matches")
@@ -175,7 +171,7 @@ func (h *Handler) update(
 	}
 
 	if doc.Protected {
-		return false, nil, _errBranchProtected
+		return false, nil, documentCore.ErrBranchProtected
 	}
 
 	current, err := h.db.FetchBranchTags(ctx, org, doc.ID, doc.BranchID)
