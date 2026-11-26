@@ -134,6 +134,7 @@ func Test_Server_router(t *testing.T) {
 		"GET /api-keys/":                                                         orgCore.RoleAdmin,
 		"POST /api-keys/":                                                        orgCore.RoleAdmin,
 		"DELETE /data-sources/{dataSourceId}/":                                   orgCore.RoleAdmin,
+		"DELETE /documents/{documentId}":                                         orgCore.RoleEditor,
 		"DELETE /documents/{documentId}/":                                        orgCore.RoleEditor,
 		"DELETE /documents/{documentId}/branches/{branchId}/reviewers/":          orgCore.RoleEditor,
 		"DELETE /documents/{documentId}/branches/{branchId}/tags/{tagId}":        orgCore.RoleEditor,
@@ -271,6 +272,7 @@ func Test_Server_router(t *testing.T) {
 	// the only routes an API key reaches. A role-checked route outside
 	// this list has to refuse a key even when the key holds every scope.
 	keyRoutes := map[string]bool{
+		"DELETE /documents/{documentId}":       true,
 		"GET /documents/tree/":                 true,
 		"GET /documents/{documentId}/markdown": true,
 		"POST /documents/":                     true,

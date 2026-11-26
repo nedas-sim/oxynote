@@ -418,6 +418,12 @@ func (s *Server) router() chi.Router { //nolint:maintidx // one flat URL tree re
 			})
 		})
 
+		// a key deletes a page outside the subtree, like the Markdown
+		// routes above. It comes after the subtree, whose mount would
+		// otherwise take this path for every method.
+		sr.With(allowKeyWrite, s.handlers.document.RequireDocumentAccess, requireEditor).
+			Delete("/{documentId}", s.handlers.document.DeleteDocument)
+
 		sr.Route("/tree", func(ssr chi.Router) {
 			ssr.With(requireEditor).Put("/", s.handlers.document.UpdateDocumentTree)
 			ssr.With(allowKeyRead).Get("/", s.handlers.document.FetchDocumentTree)
